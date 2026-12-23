@@ -3,7 +3,7 @@
 Revenir à une version : demander à Claude « reviens à la vX.Y de hyrox-app ».
 Chaque version = un commit sur `main` (tag Git du même nom quand il existe, sinon l'identifiant de commit ci-dessous).
 
-## v3.5 — 2026-12-23
+## v3.5 — 2026-12-23 · commit edabee5
 - Le cache du téléphone ne grossit plus : à chaque synchronisation, les anciennes versions des fichiers
   sont supprimées (avant, elles s'accumulaient jusqu'à remplir le stockage).
 - Stockage plein : l'app libère du cache pour garder le brouillon (séance ou journée de nutrition). Le
