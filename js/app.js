@@ -7,7 +7,7 @@ import { icon } from "./icons.js";
 
 // ---------------------------------------------------------------- état global
 
-export const APP_VERSION = "v3.5";
+export const APP_VERSION = "v3.6";
 
 const S = {
   cfg: loadConfig(),
@@ -956,7 +956,7 @@ function render() {
       if (f) { historyFilter = f.dataset.filter; render(); }
     };
   }
-  if (route === "progress") renderProgress($view, S);
+  if (route === "progress") renderProgress($view, S, a, b);
 }
 
 function bindSettings() {

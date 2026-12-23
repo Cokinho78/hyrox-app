@@ -43,6 +43,9 @@ h1, h2, h3, .logo, .big {
   text-transform: uppercase;
 }
 h1 { font-size: 30px; margin: 6px 0 12px; line-height: 1.05; }
+.subtabs { display: flex; gap: 20px; margin: 0 0 10px; }
+.subtabs a { min-height: 44px; display: flex; align-items: center; color: var(--muted); }
+.subtabs a[aria-current] { color: var(--text); }
 h2 { font-size: 22px; margin: 26px 0 10px; color: var(--text); }
 h2 .meta, h1 .meta { text-transform: none; font-family: "Barlow", sans-serif; font-size: 14px; font-weight: 400; }
 h3 { margin: 0; font-size: 20px; }

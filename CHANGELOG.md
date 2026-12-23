@@ -3,6 +3,16 @@
 Revenir à une version : demander à Claude « reviens à la vX.Y de hyrox-app ».
 Chaque version = un commit sur `main` (tag Git du même nom quand il existe, sinon l'identifiant de commit ci-dessous).
 
+## v3.6 — 2026-12-23
+- Progrès s'ouvre sur « Chronos » : pour chaque station, la dernière course contre le meilleur temps
+  d'entraînement des 90 derniers jours, en duo hommes, mixte ou solo. L'écart total ne compte que les
+  stations comparables ; les autres (sleds sur tapis de 7 m, allers-retours) restent en gris, avec la raison.
+- Allure de course à pied, course contre entraînement, et estimation de la prochaine course quand elle existe.
+- Une station s'ouvre au toucher : courbe et liste de tous ses temps (courses, solo, à deux).
+- Les graphiques de charges, de volume et de RPE passent dans « Charges ». L'ancien graphique « Temps par
+  station » est retiré : il mélangeait des temps à deux et des temps solo sur une même courbe.
+- Vue ordinateur, Analyses : même comparaison en tableau, en haut de page.
+
 ## v3.5 — 2026-12-23 · commit edabee5
 - Le cache du téléphone ne grossit plus : à chaque synchronisation, les anciennes versions des fichiers
   sont supprimées (avant, elles s'accumulaient jusqu'à remplir le stockage).

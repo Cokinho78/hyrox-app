@@ -5,6 +5,7 @@ import { Store, StoreError, loadConfig, saveConfig } from "./store.js";
 import * as U from "./util.js";
 import { ingestNutrition, dayMacros, target as dayTarget, BALANCES } from "./nutrition.js";
 import { icon } from "./icons.js";
+import { chronosTable, defaultFormat } from "./chronos.js";
 
 // ---------------------------------------------------------------- état global
 
@@ -24,6 +25,7 @@ const S = {
   pos: { month: null, week: null, seance: null },
   show: { sleep: true, food: true, warm: false }, // warm : échauffements comptés dans le volume par station
   analysisEx: null,
+  chFormat: null, // format affiché dans « Course contre entraînement »
   stFrom: null, // départ du volume par station : id d'une course officielle, ou "28j"
   grain: "jour", // regroupement de la section sommeil / nutrition : jour, semaine, mois
 };
@@ -1029,6 +1031,7 @@ function viewAnalyses() {
 
   return `
   <h1>Analyses</h1>
+  <section class="card">${chronosTable(S, S.chFormat || defaultFormat(S))}</section>
   <section class="card"><div class="card-h"><h2>Chronos Hyrox par segment</h2></div>${hyrox}</section>
   <section class="card">${stationVolume()}</section>
   <div class="row">
@@ -1382,6 +1385,14 @@ function render() {
 }
 
 $view.addEventListener("click", (e) => {
+  const f = e.target.closest("[data-chformat]");
+  if (f) {
+    S.chFormat = f.dataset.chformat;
+    const y = window.scrollY;
+    render();
+    window.scrollTo(0, y);
+    return;
+  }
   const g = e.target.closest("[data-grain]");
   if (g) {
     S.grain = g.dataset.grain;
