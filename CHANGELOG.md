@@ -3,7 +3,7 @@
 Revenir à une version : demander à Claude « reviens à la vX.Y de hyrox-app ».
 Chaque version = un commit sur `main` (tag Git du même nom quand il existe, sinon l'identifiant de commit ci-dessous).
 
-## v3.6 — 2026-12-23
+## v3.6 — 2026-12-23 · commit 1fe871c
 - Progrès s'ouvre sur « Chronos » : pour chaque station, la dernière course contre le meilleur temps
   d'entraînement des 90 derniers jours, en duo hommes, mixte ou solo. L'écart total ne compte que les
   stations comparables ; les autres (sleds sur tapis de 7 m, allers-retours) restent en gris, avec la raison.
