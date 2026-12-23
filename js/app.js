@@ -1,4 +1,4 @@
-import { Store, StoreError, loadConfig, saveConfig, clearCache } from "./store.js";
+import { Store, StoreError, loadConfig, saveConfig, clearCache, saveLocal } from "./store.js";
 import * as U from "./util.js";
 import { renderProgress } from "./charts.js";
 import { OTHER, fillPicker, pickLabel, textInput, durationInput } from "./pickers.js";
@@ -7,7 +7,7 @@ import { icon } from "./icons.js";
 
 // ---------------------------------------------------------------- état global
 
-export const APP_VERSION = "v3.4";
+export const APP_VERSION = "v3.5";
 
 const S = {
   cfg: loadConfig(),
@@ -75,7 +75,7 @@ async function loadAll({ silent = false } = {}) {
     }
     sortLogs();
     S.loadedAt = Date.now();
-    setStatus(S.store.offline ? "Hors ligne — dernières données connues. Les saisies restent en brouillon." : "", S.store.offline);
+    syncStatus();
   } catch (e) {
     console.error(e);
     setStatus(e instanceof StoreError ? e.message : "Hors ligne — données non synchronisées", true);
@@ -93,6 +93,29 @@ function setStatus(msg, isError = false) {
   const el = document.getElementById("status");
   el.textContent = msg;
   el.className = "status" + (msg ? " show" : "") + (isError ? " error" : "");
+}
+
+let draftLost = false; // dernière saisie non gardée sur le téléphone
+
+function syncStatus() {
+  if (draftLost) setStatus("Stockage du téléphone plein : ta saisie n'est pas gardée. Ne quitte pas cette page avant de l'avoir enregistrée.", true);
+  else setStatus(S.store?.offline ? "Hors ligne — dernières données connues. Les saisies restent en brouillon." : "", !!S.store?.offline);
+}
+
+// Garde un brouillon et prévient si le téléphone refuse. Retourne true si le brouillon est gardé.
+function keepDraft(key, obj) {
+  const ok = saveLocal(key, JSON.stringify(obj));
+  if (ok === draftLost) {
+    draftLost = !ok;
+    syncStatus();
+  }
+  return ok;
+}
+
+function clearDraftLost() {
+  if (!draftLost) return;
+  draftLost = false;
+  syncStatus();
 }
 
 function toast(msg, isError = false) {
@@ -484,10 +507,8 @@ function openEditor(kind, id) {
 }
 
 function saveDraft() {
-  if (!ED) return;
-  try {
-    localStorage.setItem(draftKey(ED.key), JSON.stringify({ log: ED.log, statusTouched: ED.statusTouched }));
-  } catch { /* ignore */ }
+  if (!ED) return true;
+  return keepDraft(draftKey(ED.key), { log: ED.log, statusTouched: ED.statusTouched });
 }
 
 function setInput(m, s) {
@@ -625,15 +646,17 @@ async function saveEditor(btn) {
     sortLogs();
     localStorage.removeItem(draftKey(ED.key));
     ED = null;
+    clearDraftLost();
     toast("✅ Séance enregistrée");
     location.replace(`#/log/${encodeURIComponent(log.id)}`);
   } catch (e) {
     console.error(e);
-    saveDraft();
+    const kept = saveDraft();
     btn.disabled = false;
     btn.textContent = "Réessayer l'enregistrement";
     const why = e instanceof StoreError ? e.message : "Pas de réseau";
-    toast(`${why} — brouillon conservé, réessaie plus tard`, true);
+    toast(kept ? `${why} — brouillon conservé, réessaie plus tard`
+      : `${why} — brouillon NON gardé (téléphone plein) : reste sur cette page et réessaie`, true);
   }
 }
 
@@ -868,9 +891,11 @@ function animateView(kind) {
 // Enregistrement générique pour le volet nutrition (retourne true si OK).
 const nutCtx = {
   toast,
+  keepDraft,
   async save(path, obj, message) {
     try {
       await S.store.writeJSON(path, obj, message);
+      clearDraftLost();
       toast("✅ Enregistré");
       return true;
     } catch (e) {
@@ -922,7 +947,7 @@ function render() {
   };
   const [html, tab] = (routes[route] || routes.today)();
   setSpace("sport", tab);
-  if (route !== "edit") ED = null;
+  if (route !== "edit") { ED = null; clearDraftLost(); }
   $view.innerHTML = html;
   if (route === "edit" && ED) bindEditor();
   if (route === "history") {

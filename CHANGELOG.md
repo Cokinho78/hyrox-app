@@ -3,6 +3,14 @@
 Revenir à une version : demander à Claude « reviens à la vX.Y de hyrox-app ».
 Chaque version = un commit sur `main` (tag Git du même nom quand il existe, sinon l'identifiant de commit ci-dessous).
 
+## v3.5 — 2026-12-23
+- Le cache du téléphone ne grossit plus : à chaque synchronisation, les anciennes versions des fichiers
+  sont supprimées (avant, elles s'accumulaient jusqu'à remplir le stockage).
+- Stockage plein : l'app libère du cache pour garder le brouillon (séance ou journée de nutrition). Le
+  programme, le catalogue et le profil ne sont jamais supprimés, pour que l'app s'ouvre hors réseau.
+- Si le brouillon ne peut vraiment pas être gardé, un bandeau rouge le dit pendant la saisie. Avant, l'app
+  affichait « brouillon conservé » alors que rien n'était gardé.
+
 ## v3.4 — 2026-11-10 · commit 0fea1df
 - Vue ordinateur, Mois : le calendrier n'est plus coupé à droite (le dimanche disparaissait sur un
   écran de 1 380 à 1 550 px depuis le menu latéral). Il garde sa largeur utile ; s'il manque de place,

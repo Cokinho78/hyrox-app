@@ -30,6 +30,39 @@ export function clearCache() {
     .forEach((k) => localStorage.removeItem(k));
 }
 
+const blobKeys = () => Object.keys(localStorage).filter((k) => k.startsWith(BLOB_PREFIX));
+
+// Supprime les versions de fichiers qui ne sont plus dans le repo (sinon le cache grossit à
+// chaque synchronisation, jusqu'à remplir le téléphone).
+function purgeOldBlobs(tree) {
+  const keep = new Set(tree.map(([, sha]) => BLOB_PREFIX + sha));
+  blobKeys().filter((k) => !keep.has(k)).forEach((k) => localStorage.removeItem(k));
+}
+
+// Écrit une saisie de l'utilisateur. Stockage plein : libère du cache (re-téléchargeable) jusqu'à
+// ce que ça passe, versions périmées d'abord, puis fichiers datés du plus ancien au plus récent.
+// Le programme, le catalogue et le profil restent, pour que l'app s'ouvre hors réseau.
+// Retourne false si la saisie n'a pas pu être gardée.
+export function saveLocal(key, text) {
+  const put = () => { try { localStorage.setItem(key, text); return true; } catch { return false; } };
+  if (put()) return true;
+  let tree = [];
+  try { tree = JSON.parse(localStorage.getItem(TREE_KEY) || "[]"); } catch { /* ignore */ }
+  const current = new Set(tree.map(([, sha]) => BLOB_PREFIX + sha));
+  const day = (path) => path.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+  const dated = tree.filter(([path]) => day(path)).sort(([a], [b]) => day(a).localeCompare(day(b)));
+  const evictable = [
+    ...blobKeys().filter((k) => !current.has(k)),
+    ...dated.map(([, sha]) => BLOB_PREFIX + sha),
+  ];
+  for (const k of evictable) {
+    if (localStorage.getItem(k) === null) continue;
+    localStorage.removeItem(k);
+    if (put()) return true;
+  }
+  return false;
+}
+
 function b64ToUtf8(b64) {
   const bin = atob(b64.replace(/\s/g, ""));
   return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
@@ -92,6 +125,7 @@ export class Store {
     try {
       const data = await this.req(`/git/trees/${encodeURIComponent(this.cfg.branch)}?recursive=1`);
       tree = data.tree.filter((n) => n.type === "blob").map((n) => [n.path, n.sha]);
+      if (!data.truncated) purgeOldBlobs(tree);
       try { localStorage.setItem(TREE_KEY, JSON.stringify(tree)); } catch { /* ignore */ }
     } catch (e) {
       if (e instanceof StoreError) throw e;

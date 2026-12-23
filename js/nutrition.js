@@ -207,9 +207,9 @@ function openDay(S, iso) {
   J = { iso, base, data: draft?.data || buildJournal(S, iso), dirty: !!draft };
 }
 
-function saveDraft() {
+function saveDraft(ctx) {
   J.dirty = true;
-  try { localStorage.setItem(draftKey(J.iso), JSON.stringify({ base: J.base, data: J.data })); } catch { /* ignore */ }
+  ctx.keepDraft(draftKey(J.iso), { base: J.base, data: J.data });
 }
 
 function itemEditor(N, it, si, ii) {
@@ -377,8 +377,8 @@ function bindDay(view, S, ctx) {
   view.oninput = (e) => {
     const t = e.target;
     if (t.classList.contains("add-search")) { showAdd(t); return; }
-    if (t.dataset.act === "note") { J.data.note = t.value; saveDraft(); return; }
-    if (t.classList.contains("lbl")) { itemOf(t).label = t.value; saveDraft(); }
+    if (t.dataset.act === "note") { J.data.note = t.value; saveDraft(ctx); return; }
+    if (t.classList.contains("lbl")) { itemOf(t).label = t.value; saveDraft(ctx); }
   };
   view.onchange = (e) => {
     const t = e.target;
@@ -391,7 +391,7 @@ function bindDay(view, S, ctx) {
       else it.ref = t.value || undefined;
       touched(+t.dataset.slot);
     } else return;
-    saveDraft();
+    saveDraft(ctx);
     rerender();
   };
   // Entrée = premier résultat.
@@ -430,7 +430,7 @@ function bindDay(view, S, ctx) {
       rerender();
       return;
     } else return;
-    saveDraft();
+    saveDraft(ctx);
     rerender();
   };
 }
