@@ -1,13 +1,14 @@
 import { Store, StoreError, loadConfig, saveConfig, clearCache, saveLocal } from "./store.js";
 import * as U from "./util.js";
 import { renderProgress } from "./charts.js";
+import { withNextRace, countdown, raceDay, raceDoubt, RACE_STATUS } from "./races.js";
 import { OTHER, fillPicker, pickLabel, textInput, durationInput } from "./pickers.js";
 import { ingestNutrition, renderNutrition, forgetDay } from "./nutrition.js";
 import { icon } from "./icons.js";
 
 // ---------------------------------------------------------------- état global
 
-export const APP_VERSION = "v3.6";
+export const APP_VERSION = "v3.7";
 
 const S = {
   cfg: loadConfig(),
@@ -64,7 +65,7 @@ async function loadAll({ silent = false } = {}) {
     S.ex = new Map(S.cat.exercices.map((e) => [e.id, e]));
     S.plan = data.get(core[1]) || { sessions: [] };
     S.profil = data.get(core[2]);
-    S.objectifs = data.get(core[3]);
+    S.objectifs = withNextRace(data.get(core[3]));
     S.logs = [];
     S.logPaths.clear();
     for (const p of logFiles) {
@@ -186,8 +187,7 @@ function weekStrip(t) {
 function raceHero(t) {
   const race = S.objectifs?.course;
   if (!race) return "";
-  const countdown = U.daysBetween(t, race.date);
-  if (countdown < 0) return "";
+  if (race.date < t) return "";
   const ph = (S.objectifs.phases || []).find((p) => p.debut <= t && t <= p.fin);
   let prog = "";
   if (ph) {
@@ -198,8 +198,8 @@ function raceHero(t) {
       <div class="pbar"><i style="width:${pct}%"></i></div>`;
   }
   return `<a class="hero" href="#/goals">
-    <div class="hero-t"><div class="big">J-${countdown}</div>
-      <div class="hero-r"><strong>${U.esc(race.nom)}</strong><span class="meta">${U.fmtDay(race.date)}</span></div></div>
+    <div class="hero-t"><div class="big">${countdown(race)}</div>
+      <div class="hero-r"><strong>${U.esc(race.nom)}</strong><span class="meta">${raceDay(race)}</span>${raceDoubt(race) ? `<span class="meta">${raceDoubt(race)}</span>` : ""}</div></div>
     ${prog}</a>`;
 }
 
@@ -395,13 +395,18 @@ function viewGoals() {
   const p = S.profil;
   if (!o) return `<p class="empty">Objectifs non chargés.</p>`;
   const t = today();
+  const c = o.course;
   const phase = o.phases.find((ph) => ph.debut <= t && t <= ph.fin);
   return `
     <h1>Objectifs</h1>
-    <div class="hero"><div class="hero-t"><div class="big">J-${U.daysBetween(t, o.course.date)}</div>
-      <div class="hero-r"><strong>${U.esc(o.course.nom)}</strong><span class="meta">${U.fmtDay(o.course.date, true)}${o.course.partenaire ? ` · avec ${U.esc(o.course.partenaire)}` : ""}</span></div></div></div>
+    ${c && c.date >= t ? `<div class="hero"><div class="hero-t"><div class="big">${countdown(c)}</div>
+      <div class="hero-r"><strong>${U.esc(c.nom)}</strong><span class="meta">${raceDay(c, true)}${c.partenaire ? ` · avec ${U.esc(c.partenaire)}` : ""}</span>${raceDoubt(c) ? `<span class="meta">${raceDoubt(c)}</span>` : ""}</div></div></div>`
+      : `<p class="empty">Aucune course prévue. Le coach peut en ajouter une.</p>`}
     <div class="stats">${o.cibles.filter((c) => c.valeur.length <= 14).map((c) => `<div><span>${U.esc(c.label)}</span><strong>${U.esc(c.valeur)}</strong></div>`).join("")}</div>
     ${o.cibles.filter((c) => c.valeur.length > 14).map((c) => `<p class="meta">${U.esc(c.label)} : ${U.esc(c.valeur)}</p>`).join("")}
+    ${o.upcoming?.length > 1 ? `<h2>Ensuite</h2>${o.upcoming.slice(1).map((x) => `<div class="race-row">
+      <div><strong>${U.esc(x.nom)}</strong><span class="meta">${raceDay(x)}${x.partenaire ? ` · avec ${U.esc(x.partenaire)}` : ""}</span></div>
+      <span class="meta">${RACE_STATUS[x.statut] || ""}</span></div>`).join("")}` : ""}
 
     <h2>Mes objectifs</h2>
     <table class="tbl"><tr><th></th><th>Actuel</th><th>Cible</th></tr>

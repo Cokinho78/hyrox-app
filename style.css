@@ -279,6 +279,10 @@ dl.info dd { margin: 0; }
 .chip { transition: transform 0.15s ease, background-color 0.2s, color 0.2s; }
 .chip:active { transform: scale(0.94); }
 .month { font-size: 15px; color: var(--accent); margin: 18px 0 6px; }
+.race-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.race-row .meta { margin: 0; }
+.race-row div .meta { display: block; }
+.race-row > .meta { white-space: nowrap; }
 .logrow { display: grid; grid-template-columns: 46px 1fr auto; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .logrow .d { color: var(--muted); font-size: 14px; }
 .logrow .r { color: var(--muted); font-size: 13px; white-space: nowrap; }

@@ -4,7 +4,7 @@
 // Sources, dans hyrox-data :
 // - courses : profil/objectifs.json → references (colonnes « Ville JJ/MM (Mixed, Partenaire) ») ;
 // - entraînement : champ `station` des logs, sinon temps saisi sur la distance de course (solo) ;
-// - estimations pour la prochaine course : profil/objectifs.json → course (format, estim_allure_s_km, estim_stations_s).
+// - estimations pour la prochaine course : profil/objectifs.json → courses, choisie par races.js (format, estim_allure_s_km, estim_stations_s).
 import * as U from "./util.js";
 
 export const STATIONS = [

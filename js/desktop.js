@@ -5,6 +5,7 @@ import { Store, StoreError, loadConfig, saveConfig } from "./store.js";
 import * as U from "./util.js";
 import { ingestNutrition, dayMacros, target as dayTarget, BALANCES } from "./nutrition.js";
 import { icon } from "./icons.js";
+import { withNextRace, countdown, raceDay, raceDoubt, RACE_STATUS } from "./races.js";
 import { chronosTable, defaultFormat } from "./chronos.js";
 
 // ---------------------------------------------------------------- état global
@@ -81,7 +82,7 @@ async function loadAll() {
     S.ex = new Map(cat.exercices.map((e) => [e.id, e]));
     S.plan = data.get(core[1]) || { sessions: [] };
     S.profil = data.get(core[2]);
-    S.objectifs = data.get(core[3]);
+    S.objectifs = withNextRace(data.get(core[3]));
     S.proj = data.get("plan/projection.json") || { semaines: [] };
     S.logs = logFiles.map((p) => data.get(p)).filter(Boolean)
       .sort((a, b) => (a.date + a.id).localeCompare(b.date + b.id));
@@ -289,6 +290,8 @@ const weekHref = (iso) => `#/semaine/${U.mondayOf(iso)}`;
 
 // ---------------------------------------------------------------- vue Saison
 
+const raceShort = (c) => (c.nom || "").split("—")[0].replace(/hyrox/i, "").trim() || "Objectif";
+
 function seasonRange() {
   const ph = phases();
   const end = S.objectifs?.course?.date || ph.at(-1)?.fin || U.addDays(today(), 60);
@@ -317,13 +320,14 @@ function viewSaison() {
       <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
         <span class="lbl">Objectif de saison</span>
         <h1>${esc(c.nom || "Objectif à définir")}</h1>
-        <div class="sub">${c.date ? esc(U.fmtDay(c.date, true)) + " " + c.date.slice(0, 4) : ""}${c.partenaire ? " · avec " + esc(c.partenaire) : ""}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">${(o.cibles || []).slice(0, 2)
+        <div class="sub">${c.date ? esc(raceDay(c, true)) + " " + c.date.slice(0, 4) : ""}${c.partenaire ? " · avec " + esc(c.partenaire) : ""}${raceDoubt(c) ? " · " + raceDoubt(c) : ""}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">${((o.upcoming ? c.cibles : o.cibles) || []).slice(0, 2)
           .map((x, i) => `<span class="pill ${i ? "acc" : ""}">${esc(x.label.replace(/^Cible\s*/i, ""))} ${esc(x.valeur)}</span>`).join("")}</div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;margin-top:8px">${history}</div>
+        ${o.upcoming?.length > 1 ? `<div class="small muted">Ensuite : ${o.upcoming.slice(1).map((x) => `${esc(raceShort(x))} ${esc(raceDay(x))} (${RACE_STATUS[x.statut] || ""})`).join(" · ")}</div>` : ""}
       </div>
       ${jx != null && jx >= 0 ? `<div style="display:flex;flex-direction:column;align-items:flex-end;justify-content:center">
-        <span class="kpi big">J-${jx}</span><span class="lbl" style="margin-top:8px">${Math.floor(jx / 7)} semaines</span></div>` : ""}
+        <span class="kpi big">${countdown(c)}</span><span class="lbl" style="margin-top:8px">${Math.floor(jx / 7)} semaines</span></div>` : ""}
     </div>
     <div class="card grow1">
       <span class="lbl">Cette semaine</span>
@@ -403,7 +407,7 @@ function viewSaison() {
     if (kind) special.push(`<div class="wk" title="${esc(ph)}" style="left:${pos(m)}%;width:${(7 / span) * 100 - 0.2}%;background:${kind}"></div>`);
   }
   const marks = [...races.map((r) => [r.date, raceName(r), raceTime(r), "var(--text)"]),
-    ...(c.date ? [[c.date, (c.nom || "").split("—")[0].replace(/hyrox/i, "").trim() || "Objectif", "objectif", "var(--accent)"]] : [])]
+    ...(c.date ? [[c.date, raceShort(c), "objectif", "var(--accent)"]] : [])]
     .map(([d, n, tt, col]) => {
       const p = pos(d);
       const edge = p < 4 ? "transform:none;align-items:flex-start" : p > 96 ? "transform:translateX(-100%);align-items:flex-end" : "";

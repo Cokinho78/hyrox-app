@@ -3,6 +3,13 @@
 Revenir à une version : demander à Claude « reviens à la vX.Y de hyrox-app ».
 Chaque version = un commit sur `main` (tag Git du même nom quand il existe, sinon l'identifiant de commit ci-dessous).
 
+## v3.7 — 2026-12-24
+- L'app connaît toutes les courses à venir et passe seule à la suivante le lendemain d'une course :
+  compte à rebours, cibles et écran Chronos. « Jour J » le jour même.
+- Objectifs (et Saison sur ordinateur) : liste des courses suivantes, avec leur statut (inscrit,
+  inscription à confirmer, envisagé) ; date affichée « vers le… » tant que le jour n'est pas connu.
+- Plus aucune course à venir : l'écran le dit, au lieu de planter ou de rester sur une course passée.
+
 ## v3.6 — 2026-12-23 · commit 1fe871c
 - Progrès s'ouvre sur « Chronos » : pour chaque station, la dernière course contre le meilleur temps
   d'entraînement des 90 derniers jours, en duo hommes, mixte ou solo. L'écart total ne compte que les
