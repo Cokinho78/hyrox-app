@@ -3,6 +3,20 @@
 Revenir à une version : demander à Claude « reviens à la vX.Y de hyrox-app ».
 Chaque version = un commit sur `main` (tag Git du même nom quand il existe, sinon l'identifiant de commit ci-dessous).
 
+## v4.0 — 2026-12-24
+Nouveau design de l'espace Sport.
+- 4 onglets au lieu de 5 : Aujourd'hui, Semaine, Chronos, Saison. L'historique s'ouvre depuis le bas
+  de Semaine ; « Progrès » s'appelle Chronos (les graphiques de charge restent dans « Charges »).
+- Aujourd'hui : la prochaine course en grand sur fond jaune. Séance faite : ses chiffres (stations et
+  écart à l'estimation, distance et allure, séries…) remplacent la consigne. Les séances hors programme
+  du jour apparaissent aussi. Message du coach sur une ligne, à déplier.
+- Semaine : une ligne par séance avec le RPE, le moment et la durée ; la semaine suivante est dessous.
+- Saison (remplace Objectifs) : courses passées, course en cours avec ses phases, courses suivantes.
+  Objectifs dépliables ; blessures, détail des courses, allures et phases dans des volets.
+- Titres en minuscules et barre d'onglets arrondie dans toute l'app. Nutrition, Sommeil et vue
+  ordinateur : contenu inchangé.
+- Code : js/sport.js et sport.css (nouveaux) ; anciens écrans et styles retirés.
+
 ## v3.7 — 2026-12-24 · commit 9fa10dd
 - L'app connaît toutes les courses à venir et passe seule à la suivante le lendemain d'une course :
   compte à rebours, cibles et écran Chronos. « Jour J » le jour même.

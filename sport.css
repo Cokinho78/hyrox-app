@@ -1,0 +1,126 @@
+/* Espace Sport : Aujourd'hui, Semaine, Saison (js/sport.js). */
+:root { --rule: #2c3038; --bc: "Barlow Condensed", "Arial Narrow", sans-serif; }
+
+/* ---- en-tête jaune tant que la course est à l'écran. La zone de l'heure de l'iPhone reste sombre :
+   le texte système y est blanc. */
+.top { transition: color 0.2s, background-color 0.2s; }
+.hero-on .top { color: var(--accent-ink); background: linear-gradient(var(--bg) env(safe-area-inset-top), var(--accent) 0); }
+.hero-on .top .logo { color: inherit; }
+.hero-on .top .space-btn:active, .hero-on .top .hbtn:active { background: rgba(0, 0, 0, 0.1); }
+
+/* Aplat jaune sur toute la largeur, prolongé vers le haut (rebond de défilement). */
+.race-hero, .band { color: var(--accent-ink); background: var(--accent); box-shadow: 0 0 0 100vmax var(--accent); }
+.race-hero { display: flex; flex-direction: column; gap: 12px; margin: -12px 0 14px; padding: 14px 4px 20px; clip-path: inset(-100vmax -100vmax 0); }
+.band { display: flex; flex-direction: column; gap: 12px; padding: 16px 4px 18px; clip-path: inset(0 -100vmax); }
+
+.rh-t { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.rh-j { font: 800 min(35vw, 150px)/0.8 var(--bc); letter-spacing: -0.02em; white-space: nowrap; }
+.rh-j.long { font-size: min(25vw, 110px); }
+.rh-r { display: flex; flex-direction: column; align-items: flex-end; text-align: right; min-width: 0; font-size: 14px; font-weight: 500; line-height: 1.3; }
+.rh-r b { font: 800 30px/1 var(--bc); }
+.rh-f { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 2px solid; padding-top: 10px; font-size: 14px; font-weight: 500; }
+.rh-f b { font: 800 26px/1 var(--bc); text-align: right; }
+
+.wstrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wd { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0; border-radius: 14px; }
+.wd span { font-size: 13px; color: var(--muted); }
+.wd b { font: 700 23px/1 var(--bc); }
+.wd i { width: 7px; height: 7px; border-radius: 50%; }
+.wd i.done { background: var(--accent); }
+.wd i.miss { background: var(--warn); }
+.wd i.plan { box-shadow: inset 0 0 0 1.5px var(--muted); }
+.wd.on { background: #23262d; }
+
+/* ---- séance du jour */
+.tday { display: flex; flex-direction: column; gap: 12px; padding: 18px 4px; }
+.tday + .tday { border-top: 1px solid var(--rule); }
+.tday-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.tday-h h2 { margin: 0; font-size: 28px; line-height: 1.05; }
+.tday-h .meta { margin: 0; white-space: nowrap; }
+.tday-d { margin: -8px 0 0; color: var(--soft); font-size: 15px; }
+.care { display: flex; gap: 10px; margin: 0; color: var(--soft); font-size: 15px; }
+.care .ic { flex: none; margin-top: 2px; color: var(--warn); }
+.kvs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.kvs div { display: flex; flex-direction: column; gap: 2px; }
+.kvs b { font: 700 34px/1 var(--bc); }
+.kvs .hot b { color: var(--accent); }
+.kvs span { font-size: 13px; line-height: 1.25; color: var(--muted); }
+.two-btn { display: flex; gap: 8px; }
+.two-btn .btn { flex: 1 1 auto; min-height: 48px; padding: 0 14px; text-align: center; line-height: 1.15; }
+.btn.light { background: var(--text); color: var(--accent-ink); }
+.btn.line { background: none; color: var(--text); box-shadow: inset 0 0 0 1px #4a505c; }
+
+.lrows { margin: 0 4px; }
+.lrow { border-top: 1px solid var(--rule); }
+a.lrow, .lrow > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; }
+.lrow span { min-width: 0; display: flex; flex-direction: column; }
+.lrow small { font-size: 13px; color: var(--muted); }
+.lrow small.todo { color: var(--warn); }
+.lrow b { font-weight: 600; }
+.lrow .ic { flex: none; color: var(--soft); }
+.coachline summary b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coachline[open] summary b { display: none; }
+.coachline p { margin: -8px 0 16px; color: var(--soft); }
+
+/* Tous les volets dépliables */
+.lrow summary, .goal summary, .fold summary { list-style: none; cursor: pointer; }
+.lrow summary::-webkit-details-marker, .goal summary::-webkit-details-marker, .fold summary::-webkit-details-marker { display: none; }
+summary .ic { transition: transform 0.2s; }
+details[open] > summary .ic { transform: rotate(180deg); }
+
+/* ---- semaine */
+.page-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -4px 4px 8px; min-height: 44px; }
+.page-h h1 { margin: 0; }
+.nav-btns { display: flex; align-items: center; gap: 4px; margin-right: -10px; }
+.nbtn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 14px; color: var(--soft); }
+.nbtn:active { background: var(--surface2); }
+.nbtn.flip .ic { transform: scaleX(-1); }
+.nav-now { display: flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 600; color: var(--accent); }
+.wblock { margin: 0 4px 26px; }
+.wb-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.wb-h h2 { margin: 0; }
+.wb-h .meta { margin: 0; white-space: nowrap; }
+.wb-s { margin: 0 0 8px; }
+.wrow { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--rule); }
+.wrow b { font-weight: 600; line-height: 1.25; }
+.wrow.off, .wrow.off b { color: var(--muted); font-weight: 400; }
+.wr-d { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.wr-d.now { color: var(--accent); font-weight: 700; }
+.wr-r { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--soft); white-space: nowrap; }
+.wr-r .ic { color: var(--accent); }
+.wr-r .todo { color: var(--warn); font-weight: 600; }
+
+/* ---- saison */
+.sr { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 56px; margin: 0 4px; border-top: 1px solid var(--rule); }
+.sr .meta { margin: 0; white-space: nowrap; }
+.sr-n { display: flex; flex-direction: column; line-height: 1.25; }
+.sr-n b { font-weight: 600; }
+.sr-n small { font-size: 13px; color: var(--muted); }
+.sr strong { font: 700 26px/1 var(--bc); }
+.sr-s { max-width: 110px; font-size: 14px; line-height: 1.2; text-align: right; color: var(--soft); }
+.band + div .sr:first-child { border-top: 0; }
+.band p { margin: 0; font-size: 15px; font-weight: 500; }
+.band-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.band-h h2, .band-h b { margin: 0; font: 800 52px/0.86 var(--bc); color: inherit; white-space: nowrap; }
+.band-c { display: flex; gap: 24px; }
+.band-c span { display: block; font-size: 13px; font-weight: 500; }
+.band-c b { font: 800 26px/1 var(--bc); }
+.pseg { display: flex; gap: 4px; }
+.pseg > div { flex: 1 1 0; min-width: 0; }
+.pseg i { display: block; height: 10px; border: 2px solid; }
+.pseg u { display: block; height: 100%; background: currentColor; }
+.pseg span { display: block; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.goal { margin: 0 4px; border-top: 1px solid var(--rule); }
+.goal summary { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.goal summary span { flex: 1; }
+.goal summary b { font: 700 20px/1 var(--bc); white-space: nowrap; }
+.goal summary .ic, .fold summary .ic { flex: none; color: var(--muted); }
+.goal p { margin: 0 0 10px; font-size: 15px; }
+.folds { margin: 22px 4px 0; border-bottom: 1px solid var(--rule); }
+.fold { border-top: 1px solid var(--rule); }
+.fold summary { display: flex; justify-content: space-between; align-items: center; min-height: 52px; font-weight: 600; }
+.fold > div { padding-bottom: 14px; }
+
+a.lrow, .wrow, .sr, .wd, .race-hero, .tday-h { transition: opacity 0.15s; }
+a.lrow:active, a.wrow:active, a.sr:active, .wd:active, .race-hero:active, .tday-h:active { opacity: 0.7; }
+main > .in { margin-left: 4px; }

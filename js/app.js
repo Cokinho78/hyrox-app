@@ -1,14 +1,15 @@
 import { Store, StoreError, loadConfig, saveConfig, clearCache, saveLocal } from "./store.js";
 import * as U from "./util.js";
 import { renderProgress } from "./charts.js";
-import { withNextRace, countdown, raceDay, raceDoubt, RACE_STATUS } from "./races.js";
+import { withNextRace } from "./races.js";
+import { viewToday, viewWeek, viewSeason } from "./sport.js";
 import { OTHER, fillPicker, pickLabel, textInput, durationInput } from "./pickers.js";
 import { ingestNutrition, renderNutrition, forgetDay } from "./nutrition.js";
 import { icon } from "./icons.js";
 
 // ---------------------------------------------------------------- état global
 
-export const APP_VERSION = "v3.7";
+export const APP_VERSION = "v4.0";
 
 const S = {
   cfg: loadConfig(),
@@ -158,76 +159,6 @@ function badge(type) {
   return `<span class="badge t-${type}">${TYPE_LABEL[type] || type}</span>`;
 }
 
-// Couleur de chaque type de séance (mêmes teintes que les badges).
-const TYPE_TINT = {
-  course: "#8fd0ff", muscu: "#ffc875", hyrox: "var(--accent)", course_officielle: "var(--accent)",
-  foot: "#7fe0a6", test: "#ff9cf5", mobilite: "#c9ccd3", repos: "var(--muted)", autre: "var(--muted)",
-};
-const typeTag = (type) =>
-  `<span class="tag" style="--tc:${TYPE_TINT[type] || "var(--muted)"}"><i></i>${U.esc(TYPE_LABEL[type] || type)}</span>`;
-const DOW = ["DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"];
-
-// Bandeau L→D de la semaine en cours : point jaune = séance faite, orange = à saisir, gris = prévue.
-function weekStrip(t) {
-  const monday = U.mondayOf(t);
-  const byPlan = logByPlan();
-  const letters = ["L", "M", "M", "J", "V", "S", "D"];
-  return `<nav class="wstrip" aria-label="Cette semaine">${letters.map((l, i) => {
-    const d = U.addDays(monday, i);
-    const planned = S.plan.sessions.filter((s) => s.date === d && s.type !== "repos");
-    const done = S.logs.some((l2) => l2.date === d && l2.type !== "repos" && l2.status !== "saute");
-    const toLog = d < t && planned.some((s) => !byPlan.has(s.id));
-    const dot = toLog ? "miss" : done ? "done" : planned.length && d >= t ? "plan" : "";
-    return `<a href="#/week" class="wd ${d === t ? "on" : ""}" aria-label="${U.fmtDay(d, true)}"${d === t ? ' aria-current="date"' : ""}>
-      <span>${l}</span><b>${+d.slice(8)}</b><i class="${dot}"></i></a>`;
-  }).join("")}</nav>`;
-}
-
-// Compte à rebours + avancement de la phase en cours (profil/objectifs.json).
-function raceHero(t) {
-  const race = S.objectifs?.course;
-  if (!race) return "";
-  if (race.date < t) return "";
-  const ph = (S.objectifs.phases || []).find((p) => p.debut <= t && t <= p.fin);
-  let prog = "";
-  if (ph) {
-    const total = U.daysBetween(ph.debut, ph.fin) + 1;
-    const pct = Math.round(((U.daysBetween(ph.debut, t) + 1) / total) * 100);
-    const wk = `semaine ${Math.floor(U.daysBetween(ph.debut, t) / 7) + 1}/${Math.ceil(total / 7)}`;
-    prog = `<div class="hero-p"><span>${U.esc(ph.nom)} · ${wk}</span><span>${pct} %</span></div>
-      <div class="pbar"><i style="width:${pct}%"></i></div>`;
-  }
-  return `<a class="hero" href="#/goals">
-    <div class="hero-t"><div class="big">${countdown(race)}</div>
-      <div class="hero-r"><strong>${U.esc(race.nom)}</strong><span class="meta">${raceDay(race)}</span>${raceDoubt(race) ? `<span class="meta">${raceDoubt(race)}</span>` : ""}</div></div>
-    ${prog}</a>`;
-}
-
-// Séance du jour : grande carte avec le bouton de saisie.
-function todayCard(s, log) {
-  const chips = [s.when, s.rpe_target && s.rpe_target !== "—" ? `RPE ${s.rpe_target}` : ""].filter(Boolean);
-  const href = `#/session/${encodeURIComponent(s.id)}`;
-  return `<section class="tcard">
-    <div class="tcard-h">${typeTag(s.type)}<span class="meta">${s.duration_min ? `${s.duration_min} min` : ""}</span></div>
-    <a href="${href}"><h3>${U.esc(s.title)}</h3></a>
-    ${chips.length ? `<div class="pills">${chips.map((c) => `<span>${U.esc(c)}</span>`).join("")}</div>` : ""}
-    ${s.attention ? `<p class="warn">${icon("alert", 16)}${U.esc(s.attention)}</p>` : ""}
-    ${log ? `<a class="btn ghost wide" href="#/log/${encodeURIComponent(log.id)}">${STATUS_ICON[log.status] || ""} ${STATUS_LABEL[log.status] || "Saisie"} · voir ma saisie</a>`
-      : s.type === "repos" ? "" : `<a class="btn wide" href="#/edit/plan/${encodeURIComponent(s.id)}">Saisir la séance ${icon("arrow", 18, 2.2)}</a>`}
-  </section>`;
-}
-
-// Ligne compacte (à saisir, à venir).
-function sessionRow(s, log, warn = false) {
-  const d = U.parseISO(s.date);
-  const meta = [TYPE_LABEL[s.type] || s.type, s.duration_min ? `${s.duration_min} min` : ""].filter(Boolean).join(" · ");
-  return `<a class="srow" href="#/session/${encodeURIComponent(s.id)}">
-    <span class="srow-d"><small>${DOW[d.getDay()]}</small><b>${d.getDate()}</b></span>
-    <span class="srow-t"><b>${U.esc(s.title)}</b><small class="${warn ? "warn" : ""}">${warn ? "À saisir · " : ""}${U.esc(meta)}</small></span>
-    ${log ? `<span>${STATUS_ICON[log.status] || ""}</span>` : icon("right", 18)}
-  </a>`;
-}
-
 function logRow(l) {
   return `<a class="logrow" href="#/log/${encodeURIComponent(l.id)}">
     <span class="d">${U.fmtShort(l.date)}</span>
@@ -266,64 +197,6 @@ function blocksView(blocks, { withPlan = false } = {}) {
 
 // ---------------------------------------------------------------- vues
 
-function viewToday() {
-  const t = today();
-  const byPlan = logByPlan();
-  const sessions = [...S.plan.sessions].sort((a, b) => a.date.localeCompare(b.date));
-  const todays = sessions.filter((s) => s.date === t);
-  const next = sessions.filter((s) => s.date > t).slice(0, 4);
-  const missing = sessions.filter((s) => s.date < t && U.daysBetween(s.date, t) <= 7 && !byPlan.has(s.id)
-    && s.type !== "repos");
-
-  return `
-    ${weekStrip(t)}
-    ${raceHero(t)}
-    <div class="sec-h"><h2>Aujourd'hui</h2><span class="meta">${U.fmtDay(t)}</span></div>
-    ${todays.length ? todays.map((s) => todayCard(s, byPlan.get(s.id))).join("")
-      : `<p class="empty">Rien de prévu aujourd'hui.</p>`}
-    ${S.plan.message_coach ? `<section class="coachmsg"><span class="av" aria-hidden="true">C</span>
-      <div><span class="lbl">Coach</span><p>${U.esc(S.plan.message_coach)}</p></div></section>` : ""}
-    ${missing.length ? `<div class="sec-h"><h2>À saisir</h2></div>
-      <div class="rows">${missing.map((s) => sessionRow(s, null, true)).join("")}</div>` : ""}
-    <div class="sec-h"><h2>À venir</h2><a class="sec-a" href="#/week">Semaine</a></div>
-    ${next.length ? `<div class="rows">${next.map((s) => sessionRow(s, byPlan.get(s.id))).join("")}</div>`
-      : `<p class="empty">Aucune séance planifiée. Demande au coach !</p>`}
-    <a class="btn ghost wide" href="#/edit/new">+ Saisir une séance libre</a>
-  `;
-}
-
-function viewWeek(start) {
-  const monday = U.mondayOf(start || today());
-  const byPlan = logByPlan();
-  const days = Array.from({ length: 7 }, (_, i) => U.addDays(monday, i));
-  const planIds = new Set(S.plan.sessions.map((s) => s.id));
-  const html = days.map((d) => {
-    const planned = S.plan.sessions.filter((s) => s.date === d);
-    const free = S.logs.filter((l) => l.date === d && !(l.plan_id && planIds.has(l.plan_id)));
-    const entries = [
-      ...planned.map((s) => {
-        const log = byPlan.get(s.id);
-        return `<a class="wk-item" href="#/session/${encodeURIComponent(s.id)}">
-          ${badge(s.type)} <span>${U.esc(s.title)}</span> <span class="st">${log ? STATUS_ICON[log.status] : ""}</span></a>`;
-      }),
-      ...free.map((l) => `<a class="wk-item done" href="#/log/${encodeURIComponent(l.id)}">
-          ${badge(l.type)} <span>${U.esc(l.title)}</span> <span class="st">${STATUS_ICON[l.status] || ""}</span></a>`),
-    ];
-    return `<div class="wk-day ${d === today() ? "is-today" : ""}">
-      <div class="wk-d">${U.fmtDay(d)}</div>
-      <div class="wk-list">${entries.join("") || '<span class="meta">—</span>'}</div>
-    </div>`;
-  }).join("");
-  return `
-    <div class="weeknav">
-      <a class="btn small ghost" href="#/week/${U.addDays(monday, -7)}">←</a>
-      <h2>Semaine du ${U.fmtShort(monday)}</h2>
-      <a class="btn small ghost" href="#/week/${U.addDays(monday, 7)}">→</a>
-    </div>
-    ${S.plan.semaine && monday <= today() && today() < U.addDays(monday, 7) ? `<p class="meta center">${U.esc(S.plan.semaine)}</p>` : ""}
-    ${html}`;
-}
-
 function viewSession(id) {
   const s = S.plan.sessions.find((x) => x.id === id);
   if (!s) return `<p class="empty">Séance introuvable (le programme a peut-être changé).</p>`;
@@ -335,7 +208,7 @@ function viewSession(id) {
   return `
     <a class="back" href="#/today">← Retour</a>
     <div class="row">${badge(s.type)}<span class="meta">${U.fmtDay(s.date, true)}${s.when ? ` · ${U.esc(s.when)}` : ""}</span></div>
-    <h1>${U.esc(s.title)}</h1>
+    <h1 class="long">${U.esc(s.title)}</h1>
     ${s.attention ? `<p class="warn">${icon("alert", 16)}${U.esc(s.attention)}</p>` : ""}
     <dl class="info">${info.map(([k, v]) => `<dt>${k}</dt><dd>${U.esc(v)}</dd>`).join("")}</dl>
     ${blocksView(s.blocks)}
@@ -358,7 +231,7 @@ function viewLog(id) {
     <a class="back" href="javascript:history.back()">← Retour</a>
     <div class="row">${badge(l.type)}<span class="meta">${U.fmtDay(l.date, true)}</span>
       ${l.approx ? '<span class="approx-badge">≈ import Excel</span>' : ""}</div>
-    <h1>${U.esc(l.title)}</h1>
+    <h1 class="long">${U.esc(l.title)}</h1>
     <div class="stats">${stats.map(([k, v]) => `<div><span>${k}</span><strong>${U.esc(v)}</strong></div>`).join("")}</div>
     ${l.pain ? `<div class="box pain"><span>Douleurs</span>${U.nl2br(l.pain)}</div>` : ""}
     ${l.comment ? `<div class="box"><span>Commentaire</span>${U.nl2br(l.comment)}</div>` : ""}
@@ -383,60 +256,12 @@ function viewHistory() {
     return head + logRow(l);
   }).join("");
   return `
+    <a class="back" href="#/week">← Semaine</a>
     <h1>Historique <span class="meta">${S.logs.length} séances</span></h1>
     <div class="chips">${filters.map(([k, v]) =>
       `<button class="chip ${k === historyFilter ? "on" : ""}" data-filter="${k}">${v}</button>`).join("")}</div>
     ${rows || '<p class="empty">Aucune séance.</p>'}
     <p class="meta center">≈ = importée de l'Excel (données approximatives)</p>`;
-}
-
-function viewGoals() {
-  const o = S.objectifs;
-  const p = S.profil;
-  if (!o) return `<p class="empty">Objectifs non chargés.</p>`;
-  const t = today();
-  const c = o.course;
-  const phase = o.phases.find((ph) => ph.debut <= t && t <= ph.fin);
-  return `
-    <h1>Objectifs</h1>
-    ${c && c.date >= t ? `<div class="hero"><div class="hero-t"><div class="big">${countdown(c)}</div>
-      <div class="hero-r"><strong>${U.esc(c.nom)}</strong><span class="meta">${raceDay(c, true)}${c.partenaire ? ` · avec ${U.esc(c.partenaire)}` : ""}</span>${raceDoubt(c) ? `<span class="meta">${raceDoubt(c)}</span>` : ""}</div></div></div>`
-      : `<p class="empty">Aucune course prévue. Le coach peut en ajouter une.</p>`}
-    <div class="stats">${o.cibles.filter((c) => c.valeur.length <= 14).map((c) => `<div><span>${U.esc(c.label)}</span><strong>${U.esc(c.valeur)}</strong></div>`).join("")}</div>
-    ${o.cibles.filter((c) => c.valeur.length > 14).map((c) => `<p class="meta">${U.esc(c.label)} : ${U.esc(c.valeur)}</p>`).join("")}
-    ${o.upcoming?.length > 1 ? `<h2>Ensuite</h2>${o.upcoming.slice(1).map((x) => `<div class="race-row">
-      <div><strong>${U.esc(x.nom)}</strong><span class="meta">${raceDay(x)}${x.partenaire ? ` · avec ${U.esc(x.partenaire)}` : ""}</span></div>
-      <span class="meta">${RACE_STATUS[x.statut] || ""}</span></div>`).join("")}` : ""}
-
-    <h2>Mes objectifs</h2>
-    <table class="tbl"><tr><th></th><th>Actuel</th><th>Cible</th></tr>
-      ${o.objectifs_perso.map((x) => `<tr><td>${U.esc(x.label)}</td><td>${U.esc(x.actuel)}</td><td><strong>${U.esc(x.cible)}</strong></td></tr>`).join("")}
-    </table>
-
-    <h2>Phases</h2>
-    <div class="phases">${o.phases.map((ph) => `<div class="phase ${ph === phase ? "on" : ph.fin < t ? "past" : ""}">
-      <strong>${U.esc(ph.nom)}</strong><span class="meta">${U.fmtShort(ph.debut)} → ${U.fmtShort(ph.fin)} · ${U.esc(ph.focus)}</span></div>`).join("")}</div>
-
-    <h2>Références course</h2>
-    <div class="scroll-x"><table class="tbl">
-      <tr><th></th>${o.references.colonnes.map((c) => `<th>${U.esc(c)}</th>`).join("")}</tr>
-      ${o.references.segments.map((s) => `<tr><td>${U.esc(s.segment)}</td>${s.valeurs.map((v) => `<td>${U.esc(v)}</td>`).join("")}</tr>`).join("")}
-    </table></div>
-    <p class="meta">${U.esc(o.references.note || "")}</p>
-
-    ${p ? `<h2>Allures de référence</h2>
-    <div class="scroll-x"><table class="tbl"><tr><th></th><th>Ph. 1</th><th>Ph. 4</th><th>Ph. 5</th></tr>
-      ${p.allures.map((a) => `<tr><td>${U.esc(a.type)}<br><span class="meta">${U.esc(a.note)}</span></td><td>${a.phase1}</td><td>${a.phase4}</td><td>${a.phase5}</td></tr>`).join("")}
-    </table></div>
-    <h2>Profil</h2>
-    <div class="stats">
-      <div><span>VMA</span><strong>${p.vma_kmh} km/h</strong></div>
-      <div><span>FC max</span><strong>${p.fc_max}</strong></div>
-      <div><span>Z2 max</span><strong>${p.fc_z2_max} bpm</strong></div>
-      <div><span>Poids</span><strong>${p.poids_kg} kg</strong></div>
-    </div>
-    ${p.blessures.map((b) => `<div class="box ${b.statut === "Récupéré" ? "" : "pain"}"><span>${U.esc(b.zone)} — ${U.esc(b.statut)}</span>${U.esc(b.note)}</div>`).join("")}` : ""}
-  `;
 }
 
 function viewSettings() {
@@ -570,7 +395,7 @@ function viewEditor() {
     <a class="back" href="javascript:history.back()">← Annuler</a>
     ${ED.restored ? `<div class="coach">📝 Brouillon restauré. <button class="linkbtn" data-act="reset-draft">Repartir de zéro</button></div>` : ""}
     <div class="form">
-      ${isPlan ? `<h1>${U.esc(l.title)}</h1>` : `<label>Titre<input data-field="title" value="${U.esc(l.title)}"></label>`}
+      ${isPlan ? `<h1 class="long">${U.esc(l.title)}</h1>` : `<label>Titre<input data-field="title" value="${U.esc(l.title)}"></label>`}
       <div class="two">
         <label>Date<input type="date" data-field="date" value="${l.date}"></label>
         <label>Type<select data-field="type">${typeOpts}</select></label>
@@ -789,8 +614,7 @@ function rerenderEditor() {
 const SPACES = {
   sport: { label: "Sport", home: "#/today", tabs: [
     ["today", "#/today", "today", "Aujourd'hui"], ["week", "#/week", "week", "Semaine"],
-    ["history", "#/history", "history", "Historique"], ["progress", "#/progress", "progress", "Progrès"],
-    ["goals", "#/goals", "goals", "Objectifs"]] },
+    ["progress", "#/progress", "chrono", "Chronos"], ["goals", "#/goals", "goals", "Saison"]] },
   nutrition: { label: "Nutrition", home: "#/n/jour", tabs: [
     ["jour", "#/n/jour", "today", "Aujourd'hui"], ["semaine", "#/n/semaine", "book", "Menu"],
     ["courses", "#/n/courses", "cart", "Courses"], ["corps", "#/n/corps", "scale", "Poids"],
@@ -810,6 +634,7 @@ function setSpace(space, tab) {
     currentSpace = space;
     fresh = true;
     // Barre flottante : pastille jaune (.ind) sous l'onglet actif, qui affiche son nom ; les autres en icône seule.
+    $tabs.classList.toggle("many", sp.tabs.length > 4);
     $tabs.innerHTML = `<span class="ind" aria-hidden="true"></span>` + sp.tabs.map(([id, href, ic, lab]) =>
       `<a href="${href}" data-tab="${id}" aria-label="${lab}">${icon(ic)}<span class="tl">${lab}</span></a>`).join("");
     document.getElementById("space-name").textContent = sp.label;
@@ -911,6 +736,18 @@ const nutCtx = {
 };
 
 function render() {
+  renderRoute();
+  syncHeader();
+}
+
+// Aujourd'hui : l'en-tête prend le jaune de la course tant qu'elle est à l'écran.
+function syncHeader() {
+  const h = $view.querySelector(".race-hero");
+  document.body.classList.toggle("hero-on", !!h && h.getBoundingClientRect().bottom > $view.getBoundingClientRect().top + 8);
+}
+$view.addEventListener("scroll", syncHeader, { passive: true });
+
+function renderRoute() {
   const [, route = "today", a, b] = location.hash.split("/");
   closeDrawer();
   $view.oninput = $view.onchange = $view.onclick = null;
@@ -937,13 +774,13 @@ function render() {
     return;
   }
   const routes = {
-    today: () => [viewToday(), "today"],
-    week: () => [viewWeek(a), "week"],
+    today: () => [viewToday(S), "today"],
+    week: () => [viewWeek(S, a), "week"],
     session: () => [viewSession(decodeURIComponent(a)), "today"],
-    log: () => [viewLog(decodeURIComponent(a)), "history"],
-    history: () => [viewHistory(), "history"],
+    log: () => [viewLog(decodeURIComponent(a)), "week"],
+    history: () => [viewHistory(), "week"],
     progress: () => ["", "progress"],
-    goals: () => [viewGoals(), "goals"],
+    goals: () => [viewSeason(S), "goals"],
     edit: () => {
       const key = `${a}:${b ? decodeURIComponent(b) : "new"}`;
       if (!ED || ED.key !== key) openEditor(a, b ? decodeURIComponent(b) : null);

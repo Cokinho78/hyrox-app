@@ -23,3 +23,19 @@ export const raceDay = (c, long = false) =>
   (c.date_supposee ? `vers le ${U.fmtDay(c.date).split(" ").slice(1).join(" ")}` : U.fmtDay(c.date, long));
 // Rien à signaler quand l'inscription est faite.
 export const raceDoubt = (c) => (c.statut && c.statut !== "inscrit" ? RACE_STATUS[c.statut] || "" : "");
+// « Hyrox Toulouse — Doubles Men » → « Toulouse ».
+export const raceCity = (c) => (c.nom || "").split("—")[0].replace(/hyrox/i, "").trim() || "Objectif";
+
+// ---- courses passées (logs de type course_officielle)
+export function raceName(l) {
+  const w = l.title.replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\bhyrox\b/i, " ").trim().split(/\s+/)[0] || "Course";
+  return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+}
+// Temps final écrit dans la saisie (« 1h25:00 » ou « 1:25:00 »), sinon la durée.
+export function raceTime(l) {
+  for (const t of [l.comment, l.text, l.title]) {
+    const m = String(t || "").match(/\b(\d)h(\d{2}):(\d{2})\b|\b(\d):(\d{2}):(\d{2})\b/);
+    if (m) return m[1] ? `${m[1]}:${m[2]}:${m[3]}` : `${m[4]}:${m[5]}:${m[6]}`;
+  }
+  return l.duration_min ? `${Math.floor(l.duration_min / 60)} h ${U.pad(l.duration_min % 60)}` : "";
+}

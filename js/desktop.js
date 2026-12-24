@@ -5,7 +5,7 @@ import { Store, StoreError, loadConfig, saveConfig } from "./store.js";
 import * as U from "./util.js";
 import { ingestNutrition, dayMacros, target as dayTarget, BALANCES } from "./nutrition.js";
 import { icon } from "./icons.js";
-import { withNextRace, countdown, raceDay, raceDoubt, RACE_STATUS } from "./races.js";
+import { withNextRace, countdown, raceDay, raceDoubt, raceCity as raceShort, raceName, raceTime, RACE_STATUS } from "./races.js";
 import { chronosTable, defaultFormat } from "./chronos.js";
 
 // ---------------------------------------------------------------- état global
@@ -166,18 +166,6 @@ const PAIN_BAD = /douleur|douloureu|gêne|gene|inconfort|contusion|contract|coup
 const PAIN_OK = /aucune douleur|sans douleur|\bok\b|✅|✓|\bras\b|rien de particulier|aucun souci/i;
 const painLevel = (l) => (!l.pain ? null : PAIN_BAD.test(l.pain) && !PAIN_OK.test(l.pain) ? "bad" : "info");
 
-// "1h33:15" ou "1:12:02" dans le commentaire d'une course officielle.
-function raceTime(l) {
-  for (const t of [l.comment, l.text, l.title]) {
-    const m = String(t || "").match(/\b(\d)h(\d{2}):(\d{2})\b|\b(\d):(\d{2}):(\d{2})\b/);
-    if (m) return m[1] ? `${m[1]}:${m[2]}:${m[3]}` : `${m[4]}:${m[5]}:${m[6]}`;
-  }
-  return l.duration_min ? fmtMin(l.duration_min) : "";
-}
-const raceName = (l) => {
-  const w = l.title.replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\bhyrox\b/i, " ").trim().split(/\s+/)[0] || "Course";
-  return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
-};
 
 function weekPhase(monday) {
   const sunday = U.addDays(monday, 6);
@@ -289,8 +277,6 @@ const monthHref = (iso) => `#/mois/${monthOf(iso)}`;
 const weekHref = (iso) => `#/semaine/${U.mondayOf(iso)}`;
 
 // ---------------------------------------------------------------- vue Saison
-
-const raceShort = (c) => (c.nom || "").split("—")[0].replace(/hyrox/i, "").trim() || "Objectif";
 
 function seasonRange() {
   const ph = phases();
