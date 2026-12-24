@@ -3,7 +3,7 @@
 Revenir à une version : demander à Claude « reviens à la vX.Y de hyrox-app ».
 Chaque version = un commit sur `main` (tag Git du même nom quand il existe, sinon l'identifiant de commit ci-dessous).
 
-## v3.7 — 2026-12-24
+## v3.7 — 2026-12-24 · commit 9fa10dd
 - L'app connaît toutes les courses à venir et passe seule à la suivante le lendemain d'une course :
   compte à rebours, cibles et écran Chronos. « Jour J » le jour même.
 - Objectifs (et Saison sur ordinateur) : liste des courses suivantes, avec leur statut (inscrit,
