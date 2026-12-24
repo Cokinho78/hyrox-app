@@ -3,7 +3,7 @@
 Revenir à une version : demander à Claude « reviens à la vX.Y de hyrox-app ».
 Chaque version = un commit sur `main` (tag Git du même nom quand il existe, sinon l'identifiant de commit ci-dessous).
 
-## v4.0 — 2026-12-24
+## v4.0 — 2026-12-24 · commit bb1f6b4
 Nouveau design de l'espace Sport.
 - 4 onglets au lieu de 5 : Aujourd'hui, Semaine, Chronos, Saison. L'historique s'ouvre depuis le bas
   de Semaine ; « Progrès » s'appelle Chronos (les graphiques de charge restent dans « Charges »).
